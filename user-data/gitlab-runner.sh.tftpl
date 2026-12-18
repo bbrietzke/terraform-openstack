@@ -1,0 +1,67 @@
+#!/bin/bash
+# A GitLab runner that runs each CI job in a Docker container.
+# Safe to run again: sudo /var/lib/cloud/instance/scripts/part-001
+# Log: /var/log/cloud-init-output.log
+set -euo pipefail
+export DEBIAN_FRONTEND=noninteractive
+
+# --- Docker ------------------------------------------------------------------
+# The cloud network carries smaller packets than Docker's default of 1500 bytes
+interface=$(ip -o route get 1.1.1.1 | grep -oP 'dev \K\S+')
+mkdir -p /etc/docker
+echo "{\"mtu\": $(cat "/sys/class/net/$interface/mtu")}" > /etc/docker/daemon.json
+
+apt-get update
+apt-get install -y ca-certificates curl gnupg docker.io
+
+# CI jobs must not read this server's user data, which contains the runner token
+cat > /etc/systemd/system/docker-block-metadata.service <<'UNIT'
+[Unit]
+Description=Keep containers away from the cloud metadata service
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/iptables -I DOCKER-USER -d 169.254.169.254 -j DROP
+ExecStop=/usr/sbin/iptables -D DOCKER-USER -d 169.254.169.254 -j DROP
+
+[Install]
+WantedBy=docker.service
+UNIT
+systemctl daemon-reload
+systemctl enable docker docker-block-metadata
+systemctl restart docker
+systemctl start docker-block-metadata
+
+cat > /etc/cron.weekly/docker-prune <<'CRON'
+#!/bin/sh
+docker system prune --all --force --volumes > /dev/null
+CRON
+chmod 755 /etc/cron.weekly/docker-prune
+
+# --- Runner ------------------------------------------------------------------
+codename=$(. /etc/os-release && echo "$VERSION_CODENAME")
+mkdir -p /etc/apt/keyrings
+curl -fsSL --retry 5 https://packages.gitlab.com/runner/gitlab-runner/gpgkey |
+  gpg --dearmor --yes -o /etc/apt/keyrings/gitlab-runner.gpg
+echo "deb [signed-by=/etc/apt/keyrings/gitlab-runner.gpg] https://packages.gitlab.com/runner/gitlab-runner/ubuntu/ $codename main" \
+  > /etc/apt/sources.list.d/gitlab-runner.list
+apt-get update
+apt-get install -y gitlab-runner
+
+if ! grep -qs '^\[\[runners\]\]' /etc/gitlab-runner/config.toml; then
+  # GitLab may still be starting
+  curl -fsS --retry 60 --retry-delay 10 --retry-all-errors -o /dev/null 'https://${hostname}/users/sign_in'
+  gitlab-runner register --non-interactive \
+    --url 'https://${hostname}' \
+    --token '${runner_token}' \
+    --executor docker \
+    --docker-image ubuntu:26.04
+fi
+sed -i 's/^concurrent = .*/concurrent = ${concurrent}/' /etc/gitlab-runner/config.toml
+systemctl restart gitlab-runner
+gitlab-runner verify
+
+echo "The GitLab runner is ready"

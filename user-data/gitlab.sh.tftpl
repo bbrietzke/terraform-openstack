@@ -1,0 +1,78 @@
+#!/bin/bash
+# The GitLab server: everything except PostgreSQL, which is on gitlab-db.
+# Safe to run again: sudo /var/lib/cloud/instance/scripts/part-001
+# Log: /var/log/cloud-init-output.log
+
+${common}
+
+host='${hostname}'
+
+use_data_volume /etc/gitlab /var/opt/gitlab /etc/letsencrypt
+keep_ssh_host_keys
+
+# --- Certificate -------------------------------------------------------------
+apt-get update
+apt-get install -y certbot python3-certbot-dns-cloudflare
+
+(umask 077; echo 'dns_cloudflare_api_token = ${cloudflare_dns_token}' > /etc/letsencrypt/cloudflare.ini)
+mkdir -p /etc/letsencrypt/renewal-hooks/deploy
+cat > /etc/letsencrypt/renewal-hooks/deploy/gitlab <<'HOOK'
+#!/bin/sh
+[ ! -d /opt/gitlab/sv/nginx ] || /opt/gitlab/bin/gitlab-ctl hup nginx
+HOOK
+chmod 755 /etc/letsencrypt/renewal-hooks/deploy/gitlab
+
+certbot certonly --non-interactive --agree-tos --register-unsafely-without-email \
+  --keep-until-expiring --cert-name "$host" -d "$host" \
+  --dns-cloudflare --dns-cloudflare-credentials /etc/letsencrypt/cloudflare.ini \
+  --dns-cloudflare-propagation-seconds 30
+
+# --- GitLab ------------------------------------------------------------------
+# Written before the package is installed, which otherwise adds a sample file.
+# Only written once: later edits to gitlab.rb are kept on the data volume
+if [ ! -s /etc/gitlab/gitlab.rb ]; then
+  (umask 077; cat > /etc/gitlab/gitlab.rb) <<'CONFIG'
+external_url 'https://${hostname}'
+
+letsencrypt['enable'] = false
+gitlab_rails['nginx']['ssl_certificate'] = '/etc/letsencrypt/live/${hostname}/fullchain.pem'
+gitlab_rails['nginx']['ssl_certificate_key'] = '/etc/letsencrypt/live/${hostname}/privkey.pem'
+gitlab_rails['nginx']['redirect_http_to_https'] = true
+
+# The database is on gitlab-db
+postgresql['enable'] = false
+gitlab_rails['db_adapter'] = 'postgresql'
+gitlab_rails['db_host'] = '${db_host}'
+gitlab_rails['db_port'] = 5432
+gitlab_rails['db_password'] = '${db_password}'
+gitlab_rails['db_sslmode'] = 'require'
+
+# No mail server is configured
+gitlab_rails['gitlab_email_enabled'] = false
+
+CONFIG
+  gitlab_fixed_ids >> /etc/gitlab/gitlab.rb
+fi
+
+install_gitlab_package
+
+# The database server installs at the same time, and may finish later
+echo "Waiting for the database on ${db_host}"
+for attempt in $(seq 180); do
+  state=$(PGPASSWORD='${db_password}' PGCONNECT_TIMEOUT=5 /opt/gitlab/embedded/bin/psql \
+    "host=${db_host} user=gitlab dbname=gitlabhq_production sslmode=require" -Atc \
+    "SELECT shobj_description(oid, 'pg_database') FROM pg_database WHERE datname = current_database()" 2>&1) || true
+  [ "$state" = ready ] && break
+  [ "$attempt" -lt 180 ] || { echo "The database is not ready: $state" >&2; exit 1; }
+  sleep 10
+done
+
+gitlab-ctl reconfigure
+
+# New installations let anyone create an account
+if [ ! -e "$data/signup-disabled" ]; then
+  gitlab-rails runner '::Gitlab::CurrentSettings.update!(signup_enabled: false)'
+  touch "$data/signup-disabled"
+fi
+
+echo "GitLab $(cat "$data/version") is ready at https://$host"

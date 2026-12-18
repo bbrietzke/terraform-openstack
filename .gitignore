@@ -1,0 +1,62 @@
+# Commit .terraform.lock.hcl: it pins provider versions and checksums.
+
+# Terraform working directories (providers, module cache)
+.terraform/
+
+# State: contains secrets in plain text
+*.tfstate
+*.tfstate.*
+state-archive/
+
+# Saved plans: contain the same secrets as state
+tfplan*
+*.tfplan
+plan.out
+
+# Variable values (terraform.tfvars.example is committed)
+*.tfvars
+*.tfvars.json
+
+# Local overrides
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Crash logs and CLI config
+crash.log
+crash.*.log
+.terraformrc
+terraform.rc
+
+# OpenStack credentials
+clouds.yaml
+clouds.yml
+secure.yaml
+secure.yml
+*openrc*
+
+# Cluster credentials, including those the kubernetes example writes
+generated/
+kubeconfig
+*.kubeconfig
+talosconfig
+
+# Keys and environment files
+*.pem
+*.key
+id_rsa
+id_ed25519
+.env
+.env.*
+!.env.example
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# OS and editor files
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/

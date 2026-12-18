@@ -1,0 +1,14 @@
+# Copy to terraform.tfvars and adjust to match your real-world network.
+# os_cloud = "mycloud"
+
+public_physical_network = "physnet1"
+public_network_type     = "flat"
+
+public_subnet_cidr = "192.168.1.0/24"
+public_gateway_ip  = "192.168.1.1"
+public_allocation_pool = {
+  start = "192.168.1.200"
+  end   = "192.168.1.250"
+}
+public_dns_nameservers   = ["1.1.1.1", "8.8.8.8"]
+platform_dns_nameservers = ["1.1.1.1", "8.8.8.8"]

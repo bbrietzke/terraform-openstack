@@ -1,0 +1,8 @@
+#cloud-config
+# Proves that user data ran: leaves a marker file and a login banner
+write_files:
+  - path: /etc/motd
+    content: |
+      compute module test server, configured by user data
+runcmd:
+  - date -u > /var/lib/user-data-ran
