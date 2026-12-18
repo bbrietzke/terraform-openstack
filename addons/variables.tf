@@ -10,7 +10,7 @@ variable "cluster_name" {
 variable "openstack_auth_url" {
   description = "Keystone URL used from inside the cluster. Must match the endpoint's TLS certificate."
   type        = string
-  default     = "https://console.faultycloud.cloud:5000/v3"
+  default     = "https://console.faultycloud.xyz:5000/v3"
 }
 
 variable "openstack_region" {
