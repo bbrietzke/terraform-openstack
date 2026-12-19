@@ -1,0 +1,17 @@
+[Global]
+auth-url="${auth_url}"
+region="${region}"
+application-credential-id="${credential_id}"
+application-credential-secret="${credential_secret}"
+
+[LoadBalancer]
+%{ if floating_network_id != null ~}
+floating-network-id="${floating_network_id}"
+%{ endif ~}
+# OVN load balancers need no amphora VMs. They are TCP/UDP only and support no
+# other balancing method.
+lb-provider="ovn"
+lb-method="SOURCE_IP_PORT"
+# OVN keeps the client's address, so the nodes' security group would block it.
+# This opens only each service's own port, for as long as it exists.
+manage-security-groups=true

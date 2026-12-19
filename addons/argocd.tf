@@ -9,9 +9,6 @@ resource "helm_release" "argocd" {
   namespace        = "argocd"
   create_namespace = true
   timeout          = 600
-
-  # Nodes accept workloads only once the cloud controller manager is running
-  depends_on = [helm_release.cloud_controller_manager]
 }
 
 # Root application (app of apps)

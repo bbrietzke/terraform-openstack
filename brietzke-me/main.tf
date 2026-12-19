@@ -87,9 +87,10 @@ module "brietzke-me-kubernetes" {
   floating_ip_pool  = data.openstack_networking_network_v2.external.name
   allowed_api_cidrs = var.allowed_ciders
 
-  # Nodes stay tainted until the cloud controller manager is installed, so it has
-  # to be installed before Argo CD. Only takes effect when nodes are created.
+  # Installs the cloud controller manager while the cluster bootstraps. Only takes
+  # effect when the cluster is created.
   external_cloud_provider = true
+  openstack_auth_url      = var.openstack_auth_url
 
   control_plane_config_patches = [local.kubelet_serving_cert_patch]
   worker_config_patches        = [local.kubelet_serving_cert_patch]

@@ -12,9 +12,6 @@ locals {
   kubeconfig = yamldecode(data.terraform_remote_state.cluster.outputs.kubeconfig)
 }
 
-# Credentials come from the standard OS_* environment variables
-provider "openstack" {}
-
 provider "helm" {
   kubernetes = {
     host                   = local.kubeconfig.clusters[0].cluster.server

@@ -1,41 +1,14 @@
 variable "cluster_name" {
-  description = "Cluster name, used to tag and name the OpenStack resources the add-ons create. Must be unique per project."
+  description = "Cluster name, used to tag the volumes Cinder CSI creates. Must be unique per project."
   type        = string
   default     = "platform"
-}
-
-# ------------------------------------------------------------------------------
-# OpenStack
-# ------------------------------------------------------------------------------
-variable "openstack_auth_url" {
-  description = "Keystone URL used from inside the cluster. Must match the endpoint's TLS certificate."
-  type        = string
-  default     = "https://console.faultycloud.xyz:5000/v3"
-}
-
-variable "openstack_region" {
-  description = "OpenStack region."
-  type        = string
-  default     = "HOME"
-}
-
-variable "openstack_user" {
-  description = "Existing user that Terraform authenticates as. The add-ons' application credential belongs to this user."
-  type        = string
-  default     = "admin"
-}
-
-variable "floating_ip_pool" {
-  description = "External network that LoadBalancer services get their floating IPs from."
-  type        = string
-  default     = "public"
 }
 
 # ------------------------------------------------------------------------------
 # Chart versions
 # ------------------------------------------------------------------------------
 variable "cloud_provider_openstack_version" {
-  description = "Version of the openstack-cloud-controller-manager and openstack-cinder-csi charts."
+  description = "Version of the openstack-cinder-csi chart."
   type        = string
   default     = "2.37.1"
 }

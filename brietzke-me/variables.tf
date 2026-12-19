@@ -10,6 +10,12 @@ variable "os_region" {
   default     = null
 }
 
+variable "openstack_auth_url" {
+  description = "Keystone URL used from inside the Kubernetes cluster. Must match the endpoint's TLS certificate."
+  type        = string
+  default     = "https://console.faultycloud.xyz:5000/v3"
+}
+
 variable "project_initial_password" {
   description = "Initial password for the project admin user."
   type        = string

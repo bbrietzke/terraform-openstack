@@ -33,9 +33,9 @@ module "kubernetes" {
   floating_ip_pool  = "public"
   allowed_api_cidrs = ["192.168.0.0/16"]
 
-  # The cloud controller manager is installed by the addons/ config. The cluster
-  # is not usable until that has been applied.
+  # Installs the cloud controller manager while the cluster bootstraps
   external_cloud_provider = true
+  openstack_auth_url      = "https://console.faultycloud.xyz:5000/v3"
 
   control_plane_config_patches = [local.kubelet_serving_cert_patch]
   worker_config_patches        = [local.kubelet_serving_cert_patch]

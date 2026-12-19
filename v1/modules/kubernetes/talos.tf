@@ -98,7 +98,30 @@ data "talos_machine_configuration" "control_plane" {
   kubernetes_version = var.kubernetes_version
 
   # Combine the module's patches with any user-supplied patches
-  config_patches = concat(local.vip_patches, local.talos_api_patches, local.cloud_provider_patches, local.cni_patches, var.control_plane_config_patches)
+  config_patches = concat(local.vip_patches, local.talos_api_patches, local.cluster_network_patches, local.node_cidr_patches, local.cloud_provider_patches, local.ccm_patches, local.cni_patches, var.control_plane_config_patches)
+
+  lifecycle {
+    precondition {
+      condition     = !local.pod_service_overlap
+      error_message = "pod_cidr (${var.pod_cidr}) and service_cidr (${var.service_cidr}) must not overlap."
+    }
+
+    # Kubernetes allows at most 16 bits between the two sizes
+    precondition {
+      condition     = var.node_pod_cidr_size >= local.pod_cidr_size && var.node_pod_cidr_size - local.pod_cidr_size <= 16
+      error_message = "node_pod_cidr_size (${var.node_pod_cidr_size}) must be between pod_cidr's prefix length (${local.pod_cidr_size}) and 16 more than it."
+    }
+
+    precondition {
+      condition     = var.max_pods <= local.max_pods_per_slice
+      error_message = "max_pods (${var.max_pods}) does not fit: a /${var.node_pod_cidr_size} slice has room for ${local.max_pods_per_slice} pods. Lower max_pods or node_pod_cidr_size."
+    }
+
+    precondition {
+      condition     = local.max_nodes >= var.control_plane_count + var.worker_count
+      error_message = "pod_cidr (${var.pod_cidr}) only has room for ${local.max_nodes} nodes with a /${var.node_pod_cidr_size} each."
+    }
+  }
 }
 
 data "talos_machine_configuration" "worker" {
@@ -108,7 +131,7 @@ data "talos_machine_configuration" "worker" {
   machine_secrets    = talos_machine_secrets.this.machine_secrets
   talos_version      = var.talos_version
   kubernetes_version = var.kubernetes_version
-  config_patches     = concat(local.cloud_provider_patches, var.worker_config_patches)
+  config_patches     = concat(local.cluster_network_patches, local.cloud_provider_patches, var.worker_config_patches)
 }
 
 resource "talos_cluster" "this" {
@@ -127,7 +150,7 @@ data "talos_cluster_health" "this" {
   worker_nodes         = [for p in openstack_networking_port_v2.worker_ports : p.all_fixed_ips[0]]
   endpoints            = local.talos_endpoints
 
-  # CoreDNS cannot start until the cloud controller manager has been installed
+  # The cloud controller manager may still be installing when this runs
   skip_kubernetes_checks = var.external_cloud_provider
 }
 

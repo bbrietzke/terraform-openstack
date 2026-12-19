@@ -44,12 +44,77 @@ variable "allowed_api_cidrs" {
 }
 
 # ------------------------------------------------------------------------------
+# Cluster-Internal Networking
+# ------------------------------------------------------------------------------
+variable "pod_cidr" {
+  description = "IPv4 range for pod IPs, divided into one slice per node (see node_pod_cidr_size). Must not overlap service_cidr, the node network or anything pods need to reach. Only takes effect when the cluster is created."
+  type        = string
+  default     = "10.244.0.0/16"
+
+  validation {
+    condition     = can(cidrnetmask(var.pod_cidr)) && try(cidrsubnet(var.pod_cidr, 0, 0) == var.pod_cidr, false)
+    error_message = "pod_cidr must be an IPv4 network address in CIDR notation, such as 10.244.0.0/16."
+  }
+}
+
+variable "node_pod_cidr_size" {
+  description = "Prefix length of the slice of pod_cidr given to each node. Must fit max_pods: 24 allows up to 252 pods, 25 up to 124, 26 up to 60 and 27 up to 28. Only takes effect when the cluster is created."
+  type        = number
+  default     = 25
+
+  validation {
+    condition     = var.node_pod_cidr_size >= 16 && var.node_pod_cidr_size <= 28 && floor(var.node_pod_cidr_size) == var.node_pod_cidr_size
+    error_message = "node_pod_cidr_size must be a whole number from 16 to 28."
+  }
+}
+
+variable "max_pods" {
+  description = "Most pods the kubelet runs on each node, control plane nodes included. Pods on the host network count too. Must fit in node_pod_cidr_size. Only takes effect when nodes are created."
+  type        = number
+  default     = 110
+
+  validation {
+    condition     = var.max_pods >= 1 && floor(var.max_pods) == var.max_pods
+    error_message = "max_pods must be a whole number of at least 1."
+  }
+}
+
+variable "service_cidr" {
+  description = "IPv4 range for Kubernetes service IPs (ClusterIPs). Must not overlap pod_cidr, the node network or anything pods need to reach. Only takes effect when the cluster is created."
+  type        = string
+  default     = "10.96.0.0/12"
+
+  validation {
+    condition     = can(cidrnetmask(var.service_cidr)) && try(cidrsubnet(var.service_cidr, 0, 0) == var.service_cidr && tonumber(split("/", var.service_cidr)[1]) >= 12 && tonumber(split("/", var.service_cidr)[1]) <= 28, false)
+    error_message = "service_cidr must be an IPv4 network address in CIDR notation, from /12 to /28, such as 10.96.0.0/12."
+  }
+}
+
+# ------------------------------------------------------------------------------
 # Cloud Provider
 # ------------------------------------------------------------------------------
 variable "external_cloud_provider" {
-  description = "Prepare nodes for an external cloud controller manager. Nodes stay tainted, and CoreDNS pending, until one is installed, so the module then only waits for Talos and not for Kubernetes. Only takes effect when nodes are created."
+  description = "Install the OpenStack cloud controller manager, which provides node metadata and LoadBalancer services. Nodes stay tainted until it runs, shortly after the module finishes: the module then only waits for Talos and not for Kubernetes. The provider needs password credentials of a user who may assign roles. Only takes effect when the cluster is created."
   type        = bool
   default     = false
+}
+
+variable "openstack_auth_url" {
+  description = "Keystone URL used from inside the cluster. Must match the endpoint's TLS certificate. Required when external_cloud_provider is true."
+  type        = string
+  default     = null
+}
+
+variable "cloud_controller_manager_version" {
+  description = "Version of the openstack-cloud-controller-manager chart installed at bootstrap. Upgrade running clusters with Helm or Argo CD, not by changing this."
+  type        = string
+  default     = "2.37.1"
+}
+
+variable "helm_version" {
+  description = "Tag of the docker.io/alpine/helm image used by the cloud controller manager's install Job."
+  type        = string
+  default     = "4.3.3"
 }
 
 # ------------------------------------------------------------------------------
