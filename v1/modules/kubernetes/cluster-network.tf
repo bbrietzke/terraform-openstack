@@ -46,6 +46,8 @@ locals {
       kind           = "KubeNetworkConfig"
       podSubnets     = [var.pod_cidr]
       serviceSubnets = [var.service_cidr]
+
+      nodeCIDRMaskSizeIPv4 = var.node_pod_cidr_size
     }),
     yamlencode({
       apiVersion = "v1alpha1"
@@ -56,7 +58,8 @@ locals {
     }),
   ]
 
-  # Control plane nodes only. Talos before v1.14
+  # Control plane nodes only. Talos v1.14 and later sets this flag itself, from
+  # nodeCIDRMaskSizeIPv4 above, and the controller manager exits if it gets both.
   node_cidr_patches_legacy = [
     yamlencode({
       cluster = {
@@ -69,17 +72,6 @@ locals {
     })
   ]
 
-  # Talos v1.14 and later
-  node_cidr_patches_multi_doc = [
-    yamlencode({
-      apiVersion = "v1alpha1"
-      kind       = "KubeControllerManagerConfig"
-      extraArgs = {
-        node-cidr-mask-size = tostring(var.node_pod_cidr_size)
-      }
-    })
-  ]
-
   cluster_network_patches = local.talos_multi_doc_config ? local.cluster_network_patches_multi_doc : local.cluster_network_patches_legacy
-  node_cidr_patches       = local.talos_multi_doc_config ? local.node_cidr_patches_multi_doc : local.node_cidr_patches_legacy
+  node_cidr_patches       = local.talos_multi_doc_config ? [] : local.node_cidr_patches_legacy
 }
