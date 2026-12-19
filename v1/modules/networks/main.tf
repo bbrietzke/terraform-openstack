@@ -38,6 +38,7 @@ resource "openstack_networking_subnet_v2" "local_subnet" {
   enable_dhcp     = true
   dns_nameservers = var.network_nameservers
   cidr            = each.value
+  tenant_id       = var.project_id
 }
 
 resource "openstack_networking_router_v2" "local_router" {

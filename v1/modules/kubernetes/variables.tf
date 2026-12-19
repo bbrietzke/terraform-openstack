@@ -69,7 +69,7 @@ variable "cni" {
 variable "cilium_version" {
   description = "Cilium version installed at bootstrap. Must support kubernetes_version (1.20 supports Kubernetes 1.33-1.36). Upgrade running clusters with Helm or the Cilium CLI, not by changing this."
   type        = string
-  default     = "1.20.5"
+  default     = "1.20.6"
 }
 
 variable "cilium_cli_version" {
@@ -100,7 +100,7 @@ variable "control_plane_count" {
 variable "control_plane_flavor" {
   description = "OpenStack Nova flavor name or ID for control plane instances."
   type        = string
-  default     = "m1.medium"
+  default     = "t3.large"
 }
 
 variable "control_plane_anti_affinity" {
@@ -123,7 +123,7 @@ variable "worker_count" {
 variable "worker_flavor" {
   description = "OpenStack Nova flavor name or ID for worker instances."
   type        = string
-  default     = "m1.large"
+  default     = "t3.xlarge"
 }
 
 # ------------------------------------------------------------------------------
