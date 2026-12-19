@@ -1,4 +1,6 @@
 locals {
+  talos_version = "1.14.8"
+
   # Makes each kubelet request a serving certificate from the cluster CA, so that
   # metrics-server can verify it. Something has to approve the requests:
   # kubelet-serving-cert-approver, which Argo CD installs. Until it runs, kubectl
@@ -11,6 +13,15 @@ locals {
       rotate-server-certificates = true
     }
   })
+}
+
+# Looked up by name because rebuilding the image gives it a new ID. Existing
+# nodes are not replaced when it changes.
+data "openstack_images_image_v2" "talos" {
+  count = var.kubernetes_enabled ? 1 : 0
+
+  name_regex  = "^talos-${replace(local.talos_version, ".", "\\.")}-"
+  most_recent = true
 }
 
 # ---------------------------------------------------------------------------
@@ -26,7 +37,8 @@ module "kubernetes" {
   depends_on = [module.platform_network]
 
   cluster_name   = "platform"
-  talos_image_id = "d5f2bbe7-f791-4319-9ddd-0fdc302b9c09" # talos-1.14.8-20261215, must match the module's talos_version
+  talos_version  = "v${local.talos_version}"
+  talos_image_id = one(data.openstack_images_image_v2.talos[*].id)
 
   network_id        = module.platform_network.network_id
   subnet_id         = module.platform_network.subnets[0]
