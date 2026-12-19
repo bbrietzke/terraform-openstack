@@ -1,0 +1,18 @@
+# Copy to terraform.tfvars and adjust.
+# os_cloud = "mycloud"
+
+project_name        = "brietzke-me"
+project_description = "brietzke.me"
+
+admin_user = {
+  name        = "brietzke-me-admin"
+  email       = "admin@example.com"
+  description = "Admin of the brietzke-me project"
+}
+
+# Split into two equal subnets; the cluster uses the first.
+subnet_cidr      = "10.0.1.0/26"
+external_network = "public"
+
+# Set the password in the environment instead of writing it here:
+#   export TF_VAR_project_initial_password=...
