@@ -27,7 +27,7 @@
                X-Gitlab-Token: {secrets: ["WEBHOOK_SECRET"]}
    ```
 
-Ask it something by mentioning the bot in the channel.
+Ask it something by writing in the channel, without a mention. It answers in a thread, where you can go on.
 
 ## What limits it
 

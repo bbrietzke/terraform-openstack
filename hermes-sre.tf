@@ -122,6 +122,10 @@ module "hermes_sre" {
       context_length = 65536
       ollama_num_ctx = 65536
     }
+    # Hermes has no limit of its own; a lost agent would keep the model busy
+    agent = {
+      max_turns = 30
+    }
     # A person approves risky commands; alerts have nobody to ask, so they are refused
     approvals = {
       mode            = "manual"
@@ -129,7 +133,7 @@ module "hermes_sre" {
       cron_mode       = "deny"
     }
     discord = {
-      require_mention  = true
+      require_mention  = false # it is the only one there to talk to
       allowed_channels = var.discord_channel_id
     }
     platform_toolsets = {
