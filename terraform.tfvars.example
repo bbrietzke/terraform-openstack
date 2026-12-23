@@ -12,3 +12,14 @@ public_allocation_pool = {
 }
 public_dns_nameservers   = ["1.1.1.1", "8.8.8.8"]
 platform_dns_nameservers = ["1.1.1.1", "8.8.8.8"]
+
+# hermes-sre (user-data/hermes-sre/README.md). Leave out for no agent.
+# discord_bot_token        = "..."
+# discord_channel_id       = "123456789012345678"
+# discord_allowed_users    = ["123456789012345678"]
+# hermes_sre_grafana_token = "glsa_..."
+# hermes_sre_deploy_key    = <<-EOT
+#   -----BEGIN OPENSSH PRIVATE KEY-----
+#   ...
+#   -----END OPENSSH PRIVATE KEY-----
+# EOT

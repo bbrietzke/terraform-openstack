@@ -142,3 +142,61 @@ variable "gitlab_runner_token" {
     error_message = "gitlab_runner_token must start with \"glrt-\"."
   }
 }
+
+# ---------------------------------------------------------------------------
+# hermes-sre
+# ---------------------------------------------------------------------------
+variable "discord_bot_token" {
+  description = "Token of the Discord bot the SRE agent answers as. Null creates no agent."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "discord_channel_id" {
+  description = "Discord channel for the SRE agent's reports and questions. It answers in no other channel."
+  type        = string
+  default     = ""
+
+  validation {
+    condition     = can(regex("^([0-9]{15,22})?$", var.discord_channel_id))
+    error_message = "discord_channel_id must be a numeric channel ID (Developer Mode > Copy Channel ID)."
+  }
+}
+
+variable "discord_allowed_users" {
+  description = "Discord user IDs that may talk to the SRE agent."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for id in var.discord_allowed_users : can(regex("^[0-9]{15,22}$", id))])
+    error_message = "discord_allowed_users must be numeric user IDs (Developer Mode > Copy User ID)."
+  }
+}
+
+variable "hermes_sre_grafana_token" {
+  description = "Token of a Grafana service account with the Viewer role, for reading logs."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "hermes_sre_deploy_key" {
+  description = "Private SSH key of a read-only deploy key on the faultycloud-openstack repository."
+  type        = string
+  default     = null
+  sensitive   = true
+}
+
+variable "hermes_sre_model" {
+  description = "Ollama model the SRE agent uses. It needs tool support and a 64K context."
+  type        = string
+  default     = "gpt-oss:latest"
+}
+
+variable "alertmanager_ip" {
+  description = "Address Alertmanager sends from (os-extra00)."
+  type        = string
+  default     = "192.168.3.204"
+}

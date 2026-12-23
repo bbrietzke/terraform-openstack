@@ -1,0 +1,11 @@
+#!/bin/bash
+# loki-query LOGQL [SINCE] [LIMIT]: read logs through Grafana, newest first
+set -euo pipefail
+[ $# -ge 1 ] || { echo "usage: loki-query LOGQL [SINCE] [LIMIT]" >&2; exit 2; }
+since=${2:-1h}; limit=${3:-50}
+[[ "$since" =~ ^[0-9]+[mhd]$ ]] || { echo "SINCE must look like 30m, 6h or 2d" >&2; exit 2; }
+[[ "$limit" =~ ^[0-9]+$ ]] && [ "$limit" -le 1000 ] || { echo "LIMIT must be a number up to 1000" >&2; exit 2; }
+# -K: keeps the token out of the process list
+curl -sS --max-time 60 -K "$HOME/.config/sre/grafana.curl" -G http://192.168.3.204:3000/api/datasources/proxy/uid/loki/loki/api/v1/query_range \
+  --data-urlencode "query=$1" -d "since=$since" -d "limit=$limit" -d direction=backward |
+  jq -rR --slurp '(fromjson? // {error: .}) | if .status != "success" then "error: \(.message // .error // tojson)" elif (.data.result | length) == 0 then "no logs" elif .data.resultType == "streams" then [.data.result[] | .stream as $s | .values[] | {t: .[0], l: "\(.[0][0:10] | tonumber | todate) \($s.instance // "-") \($s.container // "") \($s.unit // ""): \(.[1][0:600])"}] | sort_by(.t) | reverse | .[].l else .data.result[] | "\(.metric | tojson)", ((.values // [.value])[] | "  \(.[0] | floor | todate) \(.[1])") end'

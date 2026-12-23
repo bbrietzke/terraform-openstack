@@ -1,0 +1,10 @@
+#!/bin/bash
+# prom-alerts: alerts that are pending or firing
+set -euo pipefail
+for source in http://192.168.3.204:9090/api/v1/alerts; do
+  curl -sS --max-time 15 "$source" |
+    jq -r 'if .status != "success" then "error: \(.error)" elif (.data.alerts | length) == 0 then "no metric alerts" else .data.alerts[] | "\(.state) since \(.activeAt)  \(.labels | tojson)  \(.annotations.summary // "")" end'
+done
+echo "--- firing in Alertmanager, including alerts on logs"
+curl -sS --max-time 15 'http://192.168.3.204:9093/api/v2/alerts?active=true' |
+  jq -r 'if length == 0 then "none" else .[] | "\(.status.state) since \(.startsAt)  \(.labels | tojson)  \(.annotations.summary // "")" end'

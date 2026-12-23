@@ -1,0 +1,299 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - curl
+  - tar
+  - libatomic1
+  - unattended-upgrades
+%{ for package in packages ~}
+  - ${package}
+%{ endfor ~}
+%{ if docker ~}
+  - docker.io
+  - iptables
+%{ endif ~}
+
+write_files:
+  # Moved into /var/lib/hermes/.hermes/.env by hermes-bootstrap, then deleted
+  - path: /root/hermes.env
+    permissions: "0600"
+    content: ${jsonencode(env_file)}
+
+%{ if managed_config != "" ~}
+  # Overrides the agent's own config.yaml
+  - path: /etc/hermes/config.yaml
+    permissions: "0644"
+    content: ${jsonencode(managed_config)}
+
+%{ endif ~}
+%{ for name, content in scripts ~}
+  - path: /usr/local/bin/${name}
+    permissions: "0755"
+    content: ${jsonencode(content)}
+
+%{ endfor ~}
+  # Moved into /var/lib/hermes by hermes-bootstrap
+%{ for path, content in files ~}
+  - path: /root/hermes-files/${path}
+    permissions: "0600"
+    content: ${jsonencode(content)}
+
+%{ endfor ~}
+%{ if length(git_repos) > 0 ~}
+%{ for name, repo in git_repos ~}
+%{ if repo.deploy_key != null ~}
+  - path: /root/hermes-keys/${name}
+    permissions: "0600"
+    content: ${jsonencode("${trimspace(repo.deploy_key)}\n")}
+
+%{ endif ~}
+%{ endfor ~}
+  - path: /usr/local/sbin/hermes-repos
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      # Clones or updates the repositories in /srv/hermes
+      umask 022
+      failed=0
+      update() {
+        export GIT_SSH_COMMAND="ssh -o BatchMode=yes -o StrictHostKeyChecking=accept-new"
+        [ ! -f "/root/hermes-keys/$1" ] || GIT_SSH_COMMAND="$GIT_SSH_COMMAND -o IdentitiesOnly=yes -i /root/hermes-keys/$1"
+        if [ -d "/srv/hermes/$1/.git" ]; then
+          git -C "/srv/hermes/$1" pull -q --ff-only
+        else
+          git clone -q "$2" "/srv/hermes/$1"
+        fi || { echo "could not update $1" >&2; failed=1; }
+      }
+      mkdir -p /srv/hermes
+%{ for name, repo in git_repos ~}
+      update '${name}' '${repo.url}'
+%{ endfor ~}
+      exit $failed
+
+  - path: /etc/systemd/system/hermes-repos.service
+    content: |
+      [Unit]
+      Description=Update the repositories Hermes Agent reads
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/hermes-repos
+
+  - path: /etc/systemd/system/hermes-repos.timer
+    content: |
+      [Unit]
+      Description=Update the repositories Hermes Agent reads, every hour
+
+      [Timer]
+      OnBootSec=10min
+      OnUnitActiveSec=1h
+
+      [Install]
+      WantedBy=timers.target
+
+%{ endif ~}
+  - path: /etc/apt/apt.conf.d/52hermes-upgrades
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      Unattended-Upgrade::Automatic-Reboot "true";
+      Unattended-Upgrade::Automatic-Reboot-Time "04:00";
+
+  # hermes-bootstrap adds this to the unit that "hermes gateway install --system" writes
+  - path: /etc/hermes/gateway-hardening.conf
+    content: |
+      [Service]
+%{ if block_metadata ~}
+      IPAddressDeny=169.254.169.254
+%{ endif ~}
+      NoNewPrivileges=yes
+      ProtectSystem=full
+      ProtectKernelModules=yes
+      ProtectKernelTunables=yes
+      RestrictSUIDSGID=yes
+
+%{ if block_metadata ~}
+  # Hermes runs cron jobs and other workers under the hermes user's own systemd
+  - path: /etc/systemd/system/user@${uid}.service.d/50-no-metadata.conf
+    content: |
+      [Service]
+      IPAddressDeny=169.254.169.254
+
+%{ endif ~}
+%{ if docker && block_metadata ~}
+  - path: /etc/systemd/system/docker-no-metadata.service
+    content: |
+      [Unit]
+      Description=Keep Docker containers away from the OpenStack metadata service
+      After=docker.service
+      BindsTo=docker.service
+
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/bin/sh -c 'iptables -C DOCKER-USER -d 169.254.169.254 -j REJECT 2>/dev/null || iptables -I DOCKER-USER -d 169.254.169.254 -j REJECT'
+
+      [Install]
+      WantedBy=docker.service
+
+%{ endif ~}
+%{ if api_enabled ~}
+  # Restarts the gateway after three failed health checks in a row
+  - path: /usr/local/sbin/hermes-health
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      state=/run/hermes-health.failures
+      if curl -fsS --max-time 10 -o /dev/null http://127.0.0.1:${api_port}/health; then
+        rm -f "$state"
+        exit 0
+      fi
+      failures=$(( $(cat "$state" 2>/dev/null || echo 0) + 1 ))
+      echo "$failures" > "$state"
+      echo "health check failed ($failures in a row)"
+      unit=$(cat /etc/hermes/gateway-unit)
+      if [ "$failures" -ge 3 ] && systemctl is-active -q "$unit"; then
+        echo "restarting $unit"
+        rm -f "$state"
+        systemctl restart "$unit"
+      fi
+
+  - path: /etc/systemd/system/hermes-health.service
+    content: |
+      [Unit]
+      Description=Check that Hermes Agent answers
+
+      [Service]
+      Type=oneshot
+      ExecStart=/usr/local/sbin/hermes-health
+
+  - path: /etc/systemd/system/hermes-health.timer
+    content: |
+      [Unit]
+      Description=Check that Hermes Agent answers, every minute
+
+      [Timer]
+      OnBootSec=5min
+      OnUnitActiveSec=1min
+
+      [Install]
+      WantedBy=timers.target
+
+%{ endif ~}
+  # Safe to run again: sudo hermes-bootstrap
+  - path: /usr/local/sbin/hermes-bootstrap
+    permissions: "0755"
+    content: |
+      #!/bin/bash
+      set -euo pipefail
+      home=/var/lib/hermes
+      repo=https://github.com/NousResearch/hermes-agent.git
+      hermes=$home/.local/bin/hermes
+      as_hermes() { sudo -u hermes -H "$@"; }
+
+%{ if data_volume_id != "" ~}
+      # The volume is attached after the server starts. Its ID, cut to 20
+      # characters, is the disk's serial number.
+      echo "Waiting for the data volume"
+      disk=""
+      for _ in $(seq 120); do
+        disk=$(ls /dev/disk/by-id/*${substr(data_volume_id, 0, 20)}* 2>/dev/null | head -n 1 || true)
+        [ -n "$disk" ] && break
+        sleep 5
+      done
+      [ -n "$disk" ] || { echo "The data volume never appeared" >&2; exit 1; }
+      blkid "$disk" >/dev/null || mkfs.ext4 -q -L hermes-data "$disk"
+      uuid=$(blkid -s UUID -o value "$disk")
+      mkdir -p $home
+      grep -q "^UUID=$uuid " /etc/fstab || echo "UUID=$uuid $home ext4 defaults,nofail 0 2" >> /etc/fstab
+      systemctl daemon-reload
+      mountpoint -q $home || mount $home
+
+%{ endif ~}
+      getent group hermes >/dev/null || groupadd --system --gid ${uid} hermes
+      id hermes >/dev/null 2>&1 || useradd --system --uid ${uid} --gid hermes --home-dir $home --shell /bin/bash hermes
+      mkdir -p $home
+      chown hermes:hermes $home
+      chmod 750 $home
+%{ if docker ~}
+      usermod -aG docker hermes
+%{ endif ~}
+      # Starts the hermes user's systemd at boot, which runs Hermes's workers
+      loginctl enable-linger hermes
+      systemctl daemon-reload
+%{ if docker && block_metadata ~}
+      systemctl enable --now docker-no-metadata.service
+%{ endif ~}
+
+      echo "Installing Hermes Agent ${version}"
+      commit=$(git ls-remote $repo "refs/tags/${version}^{}" | cut -f1)
+      [ -n "$commit" ] || commit=$(git ls-remote $repo "refs/tags/${version}" | cut -f1)
+      [ -n "$commit" ] || { echo "Release ${version} not found" >&2; exit 1; }
+      curl -fsSL "https://raw.githubusercontent.com/NousResearch/hermes-agent/$commit/scripts/install.sh" -o $home/install-hermes.sh
+      chown hermes:hermes $home/install-hermes.sh
+      as_hermes bash $home/install-hermes.sh --commit "$commit" --non-interactive --no-gateway-service ${install_args}
+      rm -f $home/install-hermes.sh
+
+      # Keys in the new file replace those already there; the rest are kept
+      if [ -f /root/hermes.env ]; then
+        envfile=$home/.hermes/.env
+        touch $envfile
+        new_keys=$(cut -d= -f1 /root/hermes.env | paste -sd'|' -)
+        { grep -vE "^($${new_keys:-^})=" $envfile || true; cat /root/hermes.env; } > $envfile.new
+        install -o hermes -g hermes -m 600 $envfile.new $envfile
+        rm -f $envfile.new /root/hermes.env
+      fi
+
+      if [ -d /root/hermes-files ]; then
+        (cd /root/hermes-files && find . -type f -exec install -D -o hermes -g hermes -m 600 {} $home/{} \;)
+        rm -rf /root/hermes-files
+      fi
+
+%{ for s in settings ~}
+      as_hermes $hermes config set ${s[0]} '${replace(s[1], "'", "'\\''")}'
+%{ endfor ~}
+
+%{ if length(git_repos) > 0 ~}
+      # Root owns the checkouts; let the agent run git log in them
+      git config --system --replace-all safe.directory '*'
+      systemctl enable --now hermes-repos.timer
+      hermes-repos || echo "Continuing without all repositories: journalctl -u hermes-repos" >&2
+
+%{ endif ~}
+      echo "Installing the gateway service"
+      # As if run with "sudo" by hermes, as Hermes's docs do it. Then the unit is
+      # hermes-gateway, which the hermes user's own hermes commands look for,
+      # rather than hermes-gateway-<hash>.
+      (cd $home && env SUDO_USER=hermes HERMES_HOME=$home/.hermes $hermes gateway install --system --run-as-user hermes --force --no-start-now --start-on-login)
+      chown -R hermes:hermes $home
+      # Newest first, in case an earlier run left a unit with another name
+      unit=$(ls -t /etc/systemd/system/hermes-gateway*.service | xargs grep -l "^User=hermes$" | head -n 1 | xargs -r basename)
+      [ -n "$unit" ] || { echo "The gateway service was not installed" >&2; exit 1; }
+      echo "$unit" > /etc/hermes/gateway-unit
+      mkdir -p /etc/systemd/system/$unit.d
+      cp /etc/hermes/gateway-hardening.conf /etc/systemd/system/$unit.d/50-hardening.conf
+      systemctl daemon-reload
+      systemctl restart $unit
+
+%{ if api_enabled ~}
+      systemctl enable --now hermes-health.timer
+      echo "Waiting for Hermes to answer"
+      for _ in $(seq 36); do
+        if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:${api_port}/health; then
+          echo "Hermes Agent is up"
+          exit 0
+        fi
+        sleep 5
+      done
+      echo "Hermes Agent did not answer on port ${api_port}: journalctl -u $unit" >&2
+      exit 1
+%{ else ~}
+      sleep 20
+      systemctl is-active -q $unit || { echo "$unit is not running: journalctl -u $unit" >&2; exit 1; }
+      echo "Hermes Agent is up"
+%{ endif ~}
+
+runcmd:
+  - [/usr/local/sbin/hermes-bootstrap]

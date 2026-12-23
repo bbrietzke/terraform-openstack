@@ -1,0 +1,15 @@
+#!/bin/bash
+# prom-query PROMQL [SINCE]: query Prometheus, now or over a period such as 6h
+set -euo pipefail
+[ $# -ge 1 ] || { echo "usage: prom-query PROMQL [SINCE]" >&2; exit 2; }
+url=http://192.168.3.204:9090/api/v1
+if [ $# -ge 2 ]; then
+  [[ "$2" =~ ^([0-9]+)([mhd])$ ]] || { echo "SINCE must look like 30m, 6h or 2d" >&2; exit 2; }
+  case ${BASH_REMATCH[2]} in m) unit=60 ;; h) unit=3600 ;; d) unit=86400 ;; esac
+  secs=$((10#${BASH_REMATCH[1]} * unit)); end=$(date +%s); step=$((secs / 30)); [ "$step" -ge 30 ] || step=30
+  curl -sS --max-time 30 -G "$url/query_range" --data-urlencode "query=$1" -d "start=$((end - secs))" -d "end=$end" -d "step=$step" |
+    jq -r 'if .status != "success" then "error: \(.error)" elif (.data.result | length) == 0 then "no data" else .data.result[] | "\(.metric | tojson)", (.values[] | "  \(.[0] | todate) \(.[1])") end' | head -n 400
+else
+  curl -sS --max-time 30 -G "$url/query" --data-urlencode "query=$1" |
+    jq -r 'if .status != "success" then "error: \(.error)" elif (.data.result | length) == 0 then "no data" elif .data.resultType == "vector" then .data.result[] | "\(.value[1])  \(.metric | tojson)" else .data.result | tojson end' | head -n 200
+fi
