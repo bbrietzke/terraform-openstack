@@ -117,6 +117,10 @@ resource "openstack_networking_floatingip_v2" "this" {
 
   pool    = var.floating_ip_pool
   port_id = openstack_networking_port_v2.this[each.key].id
+
+  # Nova gives the port its DNS name when the server is created. Neutron only
+  # creates the DNS record if the name is there when the floating IP is attached.
+  depends_on = [openstack_compute_instance_v2.this]
 }
 
 # ------------------------------------------------------------------------------
