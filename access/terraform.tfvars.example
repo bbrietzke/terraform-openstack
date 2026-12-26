@@ -1,0 +1,40 @@
+# Copy to terraform.tfvars, which git ignores.
+
+# Pocket ID > API keys, with the scopes users:read, users:write,
+# users:login-codes, groups:read and groups:write
+pocketid_api_token = ""
+# The same token as in gitlab/terraform.tfvars
+gitlab_admin_token = ""
+
+os_region = "HOME"
+
+users = {
+  jdoe   = { first_name = "Jane", last_name = "Doe", email = "jdoe@example.com" }
+  bsmith = { first_name = "Bob", last_name = "Smith", email = "bsmith@example.com" }
+}
+
+projects = {
+  web-shop = {
+    description = "Online shop"
+    subnet_cidr = "10.0.5.0/24" # leave out for no network
+
+    members = {
+      jdoe   = "member"
+      bsmith = "reader"
+    }
+
+    # Leave out for no GitLab group
+    gitlab = {
+      members        = { jdoe = "maintainer", bsmith = "developer" }
+      existing_users = { bbrietzke = "maintainer" }
+      repositories   = { shop = { description = "Shop code" } }
+    }
+  }
+
+  # Made in ../brietzke-me and ../gitlab: only add people
+  # brietzke-me = {
+  #   existing = true
+  #   members  = { jdoe = "member" }
+  #   gitlab   = { path = "platform", existing = true, members = { jdoe = "developer" } }
+  # }
+}

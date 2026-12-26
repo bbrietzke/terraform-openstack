@@ -54,8 +54,9 @@ locals {
   }
 
   members = merge(
-    { for username, user in var.users : username => { new = true, access_level = user.access_level } },
-    { for key, level in local.existing_members : key => { new = false, access_level = level } },
+    { for username, user in var.users : username => { user_id = gitlab_user.this[username].id, access_level = user.access_level } },
+    { for key, level in local.existing_members : key => { user_id = data.gitlab_user.existing[key].id, access_level = level } },
+    { for username, member in var.members : username => { user_id = member.user_id, access_level = member.access_level } },
   )
 }
 
@@ -63,13 +64,13 @@ resource "gitlab_group_membership" "this" {
   for_each = local.members
 
   group_id     = gitlab_group.this.id
-  user_id      = each.value.new ? gitlab_user.this[each.key].id : data.gitlab_user.existing[each.key].id
+  user_id      = each.value.user_id
   access_level = each.value.access_level
 
   lifecycle {
     precondition {
-      condition     = !(contains(keys(var.users), each.key) && contains(keys(var.existing_users), each.key))
-      error_message = "${each.key} is in both users and existing_users."
+      condition     = length([for m in [var.users, var.existing_users, var.members] : m if contains(keys(m), each.key)]) == 1
+      error_message = "${each.key} is in more than one of users, existing_users and members."
     }
   }
 }

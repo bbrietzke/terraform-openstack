@@ -65,6 +65,20 @@ variable "existing_users" {
   }
 }
 
+variable "members" {
+  description = "Accounts that the calling configuration manages, keyed by username. Unlike existing_users, they can be created in the same apply. Removing one only ends the membership."
+  type = map(object({
+    user_id      = number
+    access_level = string
+  }))
+  default = {}
+
+  validation {
+    condition     = alltrue([for m in var.members : contains(["guest", "planner", "reporter", "developer", "maintainer", "owner"], m.access_level)])
+    error_message = "access_level must be guest, planner, reporter, developer, maintainer or owner."
+  }
+}
+
 # ------------------------------------------------------------------------------
 # Repositories
 # ------------------------------------------------------------------------------
