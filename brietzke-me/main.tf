@@ -1,5 +1,5 @@
 locals {
-  talos_version = "1.14.8"
+  talos_version = "1.15.0"
 
   # Makes each kubelet request a serving certificate from the cluster CA, so that
   # metrics-server can verify it. kubelet-serving-cert-approver, which Argo CD
