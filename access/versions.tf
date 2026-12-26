@@ -1,6 +1,6 @@
 # People, projects and who can use what: Pocket ID, OpenStack and GitLab. See README.md.
 terraform {
-  required_version = ">= 1.9.0" # validations that look at other variables
+  required_version = ">= 1.11.0" # state locking in S3 (use_lockfile)
 
   required_providers {
     gitlab = {

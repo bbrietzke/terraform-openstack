@@ -1,5 +1,5 @@
 terraform {
-  required_version = ">= 1.5.0"
+  required_version = ">= 1.11.0" # state locking in S3 (use_lockfile)
 
   required_providers {
     openstack = {
