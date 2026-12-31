@@ -15,3 +15,9 @@ variable "subnet_cidr" {
   type        = string
   default     = "10.0.0.0/24"
 }
+
+variable "public_key_file" {
+  description = "SSH public key that gives access to new servers."
+  type        = string
+  default     = "~/.ssh/id_ed25519.pub"
+}

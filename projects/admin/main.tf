@@ -25,3 +25,10 @@ module "network" {
   subnet_cidr       = var.subnet_cidr
   public_network_id = data.openstack_networking_network_v2.public.id
 }
+
+# Key pairs belong to a user, not a project. All Terraform here runs as the same
+# user, so this one key pair works for the servers in every project.
+resource "openstack_compute_keypair_v2" "terraform" {
+  name       = "terraform"
+  public_key = trimspace(file(pathexpand(var.public_key_file)))
+}
