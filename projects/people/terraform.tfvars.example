@@ -1,0 +1,3 @@
+# Pocket ID > API keys, with the scopes users:read, users:write,
+# users:login-codes, groups:read and groups:write
+pocketid_api_token = ""
