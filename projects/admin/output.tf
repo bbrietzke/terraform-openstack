@@ -14,3 +14,13 @@ output "security_group_ids" {
     http    = module.tenant.http_security_group_id
   }
 }
+
+output "gitlab" {
+  description = "GitLab's address. Reach the database server with: ssh -J ubuntu@<floating_ip> ubuntu@<db_private_ip>"
+  value = {
+    url           = "https://${var.gitlab_hostname}"
+    floating_ip   = module.gitlab.floating_ips["gitlab"]
+    private_ip    = module.gitlab.private_ips["gitlab"]
+    db_private_ip = module.gitlab_db.private_ips["gitlab-db"]
+  }
+}

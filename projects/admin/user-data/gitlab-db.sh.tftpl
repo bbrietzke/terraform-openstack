@@ -1,0 +1,42 @@
+#!/bin/bash
+# GitLab's database server: PostgreSQL from the GitLab package, nothing else.
+# https://docs.gitlab.com/administration/postgresql/standalone/
+# Safe to run again: sudo /var/lib/cloud/instance/scripts/part-001
+# Log: /var/log/cloud-init-output.log
+
+${common}
+
+use_data_volume /etc/gitlab /var/opt/gitlab
+keep_ssh_host_keys
+
+# Written before the package is installed, which otherwise adds a sample file.
+# Only written once: later edits to gitlab.rb are kept on the data volume
+if [ ! -s /etc/gitlab/gitlab.rb ]; then
+  (umask 077; cat > /etc/gitlab/gitlab.rb) <<'CONFIG'
+roles ['postgres_role']
+prometheus['enable'] = false
+alertmanager['enable'] = false
+pgbouncer_exporter['enable'] = false
+redis_exporter['enable'] = false
+gitlab_exporter['enable'] = false
+gitlab_rails['auto_migrate'] = false
+
+# Network connections need the password and encryption
+postgresql['listen_address'] = '0.0.0.0'
+postgresql['port'] = 5432
+postgresql['sql_user_password'] = '${db_password_hash}'
+postgresql['md5_auth_cidr_addresses'] = ['${client_cidr}']
+postgresql['hostssl'] = true
+
+CONFIG
+  gitlab_fixed_ids >> /etc/gitlab/gitlab.rb
+fi
+
+install_gitlab_package
+
+gitlab-ctl reconfigure
+
+# The GitLab server waits for this comment before it creates its tables
+gitlab-psql -d gitlabhq_production -c "COMMENT ON DATABASE gitlabhq_production IS 'ready'"
+
+echo "The GitLab database is ready, version $(cat "$data/version")"
