@@ -33,5 +33,8 @@ run "administrators_are_refused" {
     people_file = "tests/fixtures/admin.yaml"
   }
 
-  expect_failures = [data.pocketid_group.project["admins"]]
+  expect_failures = [
+    data.pocketid_group.project["admin"],
+    data.pocketid_group.project["admins"],
+  ]
 }

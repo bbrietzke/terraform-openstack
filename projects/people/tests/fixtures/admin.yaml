@@ -2,4 +2,4 @@ jdoe:
   first_name: Jane
   last_name: Doe
   email: jane@example.com
-  projects: [admins]
+  projects: [admin, admins]

@@ -13,7 +13,3 @@ output "http_security_group_id" {
 output "default_security_group_id" {
   value = data.openstack_networking_secgroup_v2.default_sg.id
 }
-
-output "allowed_cidrs" {
-  value = var.allowed_cidrs
-}

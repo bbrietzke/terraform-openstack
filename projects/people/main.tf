@@ -9,9 +9,10 @@ data "pocketid_group" "project" {
   name     = "openstack-${each.key}"
 
   lifecycle {
-    # openstack-admins controls the whole cloud. Its members are set by hand in Pocket ID
+    # openstack-admins controls the whole cloud: its members are set by hand in Pocket ID.
+    # The admin project owns the public network and the shared images, so it has no members.
     precondition {
-      condition     = lower(trimspace(each.key)) != "admins"
+      condition     = !contains(["admin", "admins"], lower(trimspace(each.key)))
       error_message = "Cloud administrators are not managed here."
     }
   }

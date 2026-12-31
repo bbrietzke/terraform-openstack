@@ -13,3 +13,9 @@ variable "allowed_cidrs" {
   type        = list(string)
   default     = ["192.168.0.0/16"]
 }
+
+variable "create_members_group" {
+  description = "Create the group that gives people the member role. Turn off for the admin project."
+  type        = bool
+  default     = true
+}
