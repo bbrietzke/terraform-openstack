@@ -2,8 +2,3 @@
 provider "openstack" {
   cloud = var.os_cloud
 }
-
-provider "pocketid" {
-  base_url  = "https://login.faultycloud.xyz"
-  api_token = var.pocketid_api_token
-}

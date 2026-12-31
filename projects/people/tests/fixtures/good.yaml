@@ -1,16 +1,19 @@
-jdoe:
-  first_name: Jane
-  last_name: Doe
-  email: jane@example.com
-  projects: [brietzke-me]
-asmith:
-  first_name: Alex
-  last_name: Smith
-  email: alex@example.com
-  disabled: true
-  projects: [brietzke-me, web-shop]
-nobody:
-  first_name: No
-  last_name: Projects
-  email: none@example.com
-  projects: []
+projects: [brietzke-me, web-shop, empty]
+
+people:
+  jdoe:
+    first_name: Jane
+    last_name: Doe
+    email: jane@example.com
+    projects: [brietzke-me]
+  asmith:
+    first_name: Alex
+    last_name: Smith
+    email: alex@example.com
+    disabled: true
+    projects: [brietzke-me, web-shop]
+  nobody:
+    first_name: No
+    last_name: Projects
+    email: none@example.com
+    projects: []

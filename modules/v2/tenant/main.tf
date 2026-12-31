@@ -37,10 +37,3 @@ resource "openstack_identity_role_assignment_v3" "members" {
   project_id = openstack_identity_project_v3.this.id
   role_id    = data.openstack_identity_role_v3.member.id
 }
-
-resource "pocketid_group" "members" {
-  count = var.create_members_group ? 1 : 0
-
-  name          = local.members_group_name
-  friendly_name = local.members_group_name
-}

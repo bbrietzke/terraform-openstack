@@ -1,13 +1,15 @@
 # People
 
-`people.yaml` lists who can use which OpenStack project. An apply creates the people in Pocket ID and puts them in the
-group of each project, `openstack-<project>`. The `tenant` module makes those groups, so apply the project first.
+`people.yaml` lists the OpenStack projects and who can use them. An apply makes a group in Pocket ID for each project,
+`openstack-<project>`, creates the people and puts them in their groups. The role is on the group with the same name in
+OpenStack, which the `tenant` module makes.
 
-For your first person, replace the `{}` in `people.yaml` with an entry like the example there.
+**For a new project:** apply its own configuration, add its name to `projects` at the top of `people.yaml` and apply here.
+Then allow the new group on the `OpenStack` client in Pocket ID, once.
 
 | To | Change in `people.yaml` |
 |---|---|
-| Add a person | A new entry. Send them their link from `terraform output -json sign_in_links` |
+| Add a person | A new entry under `people`. The first one replaces the `{}`. Send them their link from `terraform output -json sign_in_links` |
 | Give or take away a project | Their `projects` list. `[]` means none |
 | Block someone | `disabled: true` |
 | Delete their Pocket ID account | Remove the entry |

@@ -10,9 +10,5 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3"
     }
-    pocketid = {
-      source  = "pocket-id/pocketid"
-      version = "~> 3.2"
-    }
   }
 }

@@ -1,12 +1,15 @@
 locals {
-  people   = yamldecode(file("${path.module}/${var.people_file}"))
-  projects = toset(flatten([for person in local.people : person.projects]))
+  file     = yamldecode(file("${path.module}/${var.people_file}"))
+  projects = toset(local.file.projects)
+  people   = local.file.people
 }
 
-# The tenant module makes one group per project: openstack-<project>
-data "pocketid_group" "project" {
+# The tenant module makes a Keystone group with exactly the same name, which holds the role
+resource "pocketid_group" "project" {
   for_each = local.projects
-  name     = "openstack-${each.key}"
+
+  name          = "openstack-${each.key}"
+  friendly_name = "openstack-${each.key}"
 
   lifecycle {
     # openstack-admins controls the whole cloud: its members are set by hand in Pocket ID.
@@ -27,7 +30,14 @@ resource "pocketid_user" "this" {
   email          = each.value.email
   email_verified = true
   disabled       = try(each.value.disabled, false)
-  groups         = [for project in each.value.projects : data.pocketid_group.project[project].id]
+  groups         = [for project in each.value.projects : pocketid_group.project[project].id]
+
+  lifecycle {
+    precondition {
+      condition     = length(setsubtract(each.value.projects, local.projects)) == 0
+      error_message = "${each.key} has a project that is not in the list of projects at the top of the file."
+    }
+  }
 }
 
 # Works once, to register the first passkey

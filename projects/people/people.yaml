@@ -1,8 +1,14 @@
-# Who can use which OpenStack project. See README.md.
+# Who can use which OpenStack project. See README.md. For example:
 #
-# jdoe:
-#   first_name: Jane
-#   last_name: Doe
-#   email: jane@example.com
-#   projects: [brietzke-me]
-{}
+# projects: [brietzke-me]
+#
+# people:
+#   jdoe:
+#     first_name: Jane
+#     last_name: Doe
+#     email: jane@example.com
+#     projects: [brietzke-me]
+
+projects: []
+
+people: {}

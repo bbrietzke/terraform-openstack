@@ -1,5 +1,3 @@
-jdoe:
-  first_name: Jane
-  last_name: Doe
-  email: jane@example.com
-  projects: [admin, admins]
+projects: [admin, admins]
+
+people: {}
