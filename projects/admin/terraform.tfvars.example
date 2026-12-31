@@ -1,1 +1,4 @@
 cloudflare_dns_token = "" # Zone / DNS / Edit on the GitLab domain only
+
+# GitLab > Admin > CI/CD > Runners > Create instance runner. Without it, no runner is made
+# gitlab_runner_token = "glrt-..."

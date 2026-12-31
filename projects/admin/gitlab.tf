@@ -38,6 +38,21 @@ resource "openstack_networking_secgroup_rule_v2" "gitlab_https" {
   tenant_id         = module.tenant.project_id
 }
 
+# Container registry: the home network, and servers on the platform network
+resource "openstack_networking_secgroup_rule_v2" "gitlab_registry" {
+  for_each = toset(["192.168.0.0/16", var.subnet_cidr])
+
+  description       = "Container registry"
+  direction         = "ingress"
+  ethertype         = "IPv4"
+  protocol          = "tcp"
+  port_range_min    = 5050
+  port_range_max    = 5050
+  remote_ip_prefix  = each.key
+  security_group_id = openstack_networking_secgroup_v2.gitlab.id
+  tenant_id         = module.tenant.project_id
+}
+
 resource "openstack_networking_secgroup_v2" "gitlab_db" {
   name        = "gitlab-db"
   description = "PostgreSQL and SSH from the GitLab server only"

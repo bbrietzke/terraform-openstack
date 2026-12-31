@@ -39,6 +39,11 @@ gitlab_rails['nginx']['ssl_certificate'] = '/etc/letsencrypt/live/${hostname}/fu
 gitlab_rails['nginx']['ssl_certificate_key'] = '/etc/letsencrypt/live/${hostname}/privkey.pem'
 gitlab_rails['nginx']['redirect_http_to_https'] = true
 
+# Container registry, on the same name and certificate
+registry_external_url 'https://${hostname}:5050'
+registry['nginx']['ssl_certificate'] = '/etc/letsencrypt/live/${hostname}/fullchain.pem'
+registry['nginx']['ssl_certificate_key'] = '/etc/letsencrypt/live/${hostname}/privkey.pem'
+
 # The database is on gitlab-db
 postgresql['enable'] = false
 gitlab_rails['db_adapter'] = 'postgresql'
