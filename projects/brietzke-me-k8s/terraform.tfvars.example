@@ -4,3 +4,9 @@
 #   openstack application credential create --role member brietzke-me-k8s
 cluster_credential_id     = "..."
 cluster_credential_secret = "..."
+
+# GitLab: project brietzke-me/argocd > Settings > Repository > Deploy tokens, with the scope read_repository
+repo_username = "..."
+repo_password = "..."
+
+# root_app = "manual"

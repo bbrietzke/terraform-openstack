@@ -51,3 +51,68 @@ variable "cluster_credential_secret" {
   type        = string
   sensitive   = true
 }
+
+variable "cluster_name" {
+  description = "Name of the cluster. The same as cluster.name and clusterID in the Argo CD repository. Changing it replaces the cluster."
+  type        = string
+  default     = "brietzke-me"
+}
+
+# ------------------------------------------------------------------------------
+# Chart versions
+# ------------------------------------------------------------------------------
+variable "cinder_csi_version" {
+  description = "Version of the openstack-cinder-csi chart. Only used for the first install: Argo CD upgrades it."
+  type        = string
+  default     = "2.37.1"
+}
+
+variable "argocd_version" {
+  description = "Version of the argo-cd chart. Terraform upgrades Argo CD, which can't install itself."
+  type        = string
+  default     = "10.20.12"
+}
+
+variable "argocd_apps_version" {
+  description = "Version of the argocd-apps chart, which makes the root Application."
+  type        = string
+  default     = "2.0.10"
+}
+
+# ------------------------------------------------------------------------------
+# The repository Argo CD deploys
+# ------------------------------------------------------------------------------
+variable "repo_url" {
+  description = "The Argo CD repository. Its apps/ directory has one Application for each component."
+  type        = string
+  default     = "https://gitlab.faultycloud.cloud/brietzke-me/argocd.git"
+}
+
+variable "repo_username" {
+  description = "Username of a GitLab deploy token with the scope read_repository."
+  type        = string
+}
+
+variable "repo_password" {
+  description = "That deploy token."
+  type        = string
+  sensitive   = true
+}
+
+variable "root_app" {
+  description = <<-EOT
+    How much of the repository Argo CD deploys.
+      "off":    nothing. Argo CD only runs.
+      "manual": it lists the components, and you choose which ones to start.
+      "auto":   all of them, and every later change in apps/.
+    Before "auto", or before you start postgresql: follow "Rebuilding from this cluster's backups" in
+    components/postgresql/README.md, or the new database can't be restored from the backup.
+  EOT
+  type        = string
+  default     = "off"
+
+  validation {
+    condition     = contains(["off", "manual", "auto"], var.root_app)
+    error_message = "root_app must be \"off\", \"manual\" or \"auto\"."
+  }
+}

@@ -25,7 +25,7 @@ data "openstack_networking_subnet_v2" "this" {
 module "kubernetes" {
   source = "../../modules/v2/kubernetes"
 
-  cluster_name = "brietzke-me" # also in the Argo CD repository
+  cluster_name = var.cluster_name
   network_id   = data.openstack_networking_network_v2.this.id
   subnet_id    = data.openstack_networking_subnet_v2.this.id
 

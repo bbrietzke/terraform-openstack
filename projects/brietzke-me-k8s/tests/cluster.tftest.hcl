@@ -11,18 +11,28 @@ mock_provider "openstack" {
   }
 }
 
+mock_provider "helm" {}
+mock_provider "kubernetes" {}
+
 override_resource {
   target = module.kubernetes.talos_cluster.this
 }
 
 override_resource {
   target = module.kubernetes.talos_cluster_kubeconfig.this
-  values = { kubeconfig_raw = "test" }
+  values = {
+    kubeconfig_raw = <<-EOT
+      clusters: [{cluster: {server: "https://192.0.2.1:6443", certificate-authority-data: dGVzdA==}}]
+      users: [{user: {client-certificate-data: dGVzdA==, client-key-data: dGVzdA==}}]
+    EOT
+  }
 }
 
 variables {
   cluster_credential_id     = "test-id"
   cluster_credential_secret = "test-secret"
+  repo_username             = "test"
+  repo_password             = "test"
 }
 
 run "defaults" {
@@ -47,4 +57,53 @@ run "wrong_project" {
   }
 
   expect_failures = [data.openstack_identity_auth_scope_v3.current]
+}
+
+run "off" {
+  command = plan
+
+  variables {
+    root_app = "off"
+  }
+
+  assert {
+    condition     = length(helm_release.root) == 0
+    error_message = "No apps may be deployed."
+  }
+}
+
+run "manual" {
+  command = apply
+
+  variables {
+    root_app = "manual"
+  }
+
+  assert {
+    condition     = length(yamldecode(helm_release.root[0].values[0]).applications.root.syncPolicy) == 0
+    error_message = "Argo CD must wait for you to start the components."
+  }
+}
+
+run "auto" {
+  command = apply
+
+  variables {
+    root_app = "auto"
+  }
+
+  assert {
+    condition     = yamldecode(helm_release.root[0].values[0]).applications.root.syncPolicy.automated.selfHeal
+    error_message = "Argo CD must deploy everything by itself."
+  }
+}
+
+run "bad_root_app" {
+  command = plan
+
+  variables {
+    root_app = "yes"
+  }
+
+  expect_failures = [var.root_app]
 }
