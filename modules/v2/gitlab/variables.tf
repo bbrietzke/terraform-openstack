@@ -25,6 +25,17 @@ variable "visibility" {
   }
 }
 
+variable "shared_runners_minutes_limit" {
+  description = "Minutes of CI/CD the group can use each month on shared runners. 0 is unlimited; null uses GitLab's own default. Only a GitLab administrator can set it."
+  type        = number
+  default     = 50
+
+  validation {
+    condition     = var.shared_runners_minutes_limit == null ? true : var.shared_runners_minutes_limit >= 0 && floor(var.shared_runners_minutes_limit) == var.shared_runners_minutes_limit
+    error_message = "shared_runners_minutes_limit must be a whole number, 0 or more, or null."
+  }
+}
+
 variable "forks" {
   description = "Repositories to copy into the group, such as platform/argocd. Each one keeps its name. After that, the copy belongs to the group: Terraform doesn't change its settings or contents."
   type        = set(string)

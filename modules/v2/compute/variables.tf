@@ -61,3 +61,8 @@ variable "key_pair" {
   type        = string
   default     = "terraform"
 }
+
+variable "tenant_id" {
+  description = "The project to create the servers in."
+  type        = string
+}

@@ -5,12 +5,13 @@
 # The owner of the access token becomes the group's owner. Everyone else is added
 # in GitLab.
 resource "gitlab_group" "this" {
-  name                    = var.name
-  path                    = var.name
-  description             = var.description
-  visibility_level        = var.visibility
-  project_creation_level  = "maintainer"
-  subgroup_creation_level = "owner"
+  name                         = var.name
+  path                         = var.name
+  description                  = var.description
+  visibility_level             = var.visibility
+  project_creation_level       = "maintainer"
+  subgroup_creation_level      = "owner"
+  shared_runners_minutes_limit = var.shared_runners_minutes_limit
 
   # Deleting a group deletes its repositories
   lifecycle {

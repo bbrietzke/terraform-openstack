@@ -1,14 +1,18 @@
 terraform {
-  required_version = ">= 1.11.0" # state locking in S3 (use_lockfile)
+  required_version = ">= 1.10.0"
 
   required_providers {
     openstack = {
       source  = "terraform-provider-openstack/openstack"
-      version = "~> 3.0"
+      version = "~> 3.6"
     }
     random = {
       source  = "hashicorp/random"
-      version = "~> 3.6"
+      version = "~> 3"
+    }
+    gitlab = {
+      source  = "gitlabhq/gitlab"
+      version = "~> 19.7"
     }
   }
 }
