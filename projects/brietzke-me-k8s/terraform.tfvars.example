@@ -1,0 +1,6 @@
+# Copy to terraform.tfvars, which git ignores.
+
+# An application credential for the project brietzke-me with the role member, only for the cluster:
+#   openstack application credential create --role member brietzke-me-k8s
+cluster_credential_id     = "..."
+cluster_credential_secret = "..."

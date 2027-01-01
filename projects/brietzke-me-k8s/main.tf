@@ -21,3 +21,21 @@ data "openstack_networking_network_v2" "this" {
 data "openstack_networking_subnet_v2" "this" {
   network_id = data.openstack_networking_network_v2.this.id
 }
+
+module "kubernetes" {
+  source = "../../modules/v2/kubernetes"
+
+  cluster_name = "brietzke-me" # also in the Argo CD repository
+  network_id   = data.openstack_networking_network_v2.this.id
+  subnet_id    = data.openstack_networking_subnet_v2.this.id
+
+  control_plane_count  = var.control_plane_count
+  control_plane_flavor = var.control_plane_flavor
+  worker_count         = var.worker_count
+  worker_flavor        = var.worker_flavor
+
+  cloud_credential = {
+    id     = var.cluster_credential_id
+    secret = var.cluster_credential_secret
+  }
+}

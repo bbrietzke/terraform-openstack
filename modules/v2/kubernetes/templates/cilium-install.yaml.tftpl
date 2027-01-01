@@ -1,0 +1,72 @@
+# One-shot Job that installs Cilium while the cluster bootstraps.
+# Rendering the full Cilium chart here instead would risk exceeding Nova's
+# 64 KB user_data limit.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: cilium-install
+  namespace: kube-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: cilium-install
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: cluster-admin
+subjects:
+  - kind: ServiceAccount
+    name: cilium-install
+    namespace: kube-system
+---
+# Do not set ttlSecondsAfterFinished: Talos recreates missing inline manifests,
+# so a deleted Job would run again.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: cilium-install
+  namespace: kube-system
+spec:
+  backoffLimit: 10
+  template:
+    metadata:
+      labels:
+        app: cilium-install
+    spec:
+      restartPolicy: OnFailure
+      serviceAccountName: cilium-install
+      # There is no pod network or kube-proxy yet: use the host network and
+      # reach the API server through KubePrism.
+      hostNetwork: true
+      tolerations:
+        - operator: Exists
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: node-role.kubernetes.io/control-plane
+                    operator: Exists
+      containers:
+        - name: cilium-install
+          image: quay.io/cilium/cilium-cli:${cilium_cli_version}
+          env:
+            - name: KUBERNETES_SERVICE_HOST
+              value: localhost
+            - name: KUBERNETES_SERVICE_PORT
+              value: "7445"
+          command:
+            - cilium
+            - install
+            - --version=${cilium_version}
+            - --namespace=kube-system
+            - --set=ipam.mode=kubernetes
+            - --set=kubeProxyReplacement=true
+            - --set=k8sServiceHost=localhost
+            - --set=k8sServicePort=7445
+            - --set=cgroup.autoMount.enabled=false
+            - --set=cgroup.hostRoot=/sys/fs/cgroup
+            # Cilium's defaults minus SYS_MODULE, which Talos does not allow
+            - --set=securityContext.capabilities.ciliumAgent={CHOWN,KILL,NET_ADMIN,NET_RAW,IPC_LOCK,SYS_ADMIN,SYS_RESOURCE,DAC_OVERRIDE,FOWNER,SETGID,SETUID,SYSLOG}
+            - --set=securityContext.capabilities.cleanCiliumState={NET_ADMIN,SYS_ADMIN,SYS_RESOURCE}

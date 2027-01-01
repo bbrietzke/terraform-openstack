@@ -10,5 +10,9 @@ terraform {
       source  = "hashicorp/random"
       version = "~> 3"
     }
+    talos = {
+      source  = "siderolabs/talos"
+      version = "~> 0.12"
+    }
   }
 }
