@@ -39,3 +39,21 @@ variable "console_user" {
   type        = string
   default     = "bbrietzke"
 }
+
+variable "bitwarden_organization_id" {
+  description = "ID of the Bitwarden organization."
+  type        = string
+  default     = "86103964-cfc9-4e0b-91d9-b50f00d96755"
+}
+
+variable "bitwarden_project_id" {
+  description = "ID of the Bitwarden Secrets Manager project for brietzke-me."
+  type        = string
+  default     = "936609dd-73ff-4227-bf0d-b53000becffe"
+}
+
+variable "bitwarden_access_token" {
+  description = "Access token of the machine account that can read and write the project. Every plan here needs it."
+  type        = string
+  sensitive   = true
+}
