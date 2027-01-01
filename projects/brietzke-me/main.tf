@@ -49,3 +49,19 @@ module "tiers" {
   project_id = module.tenant.tenant_id
   tier       = "standard"
 }
+
+# Lets Terraform's account work in this project. Servers and volumes always go into the project
+# of the credential that creates them, so the cluster has one of its own (clouds.yaml: brietzke-me).
+data "openstack_identity_user_v3" "terraform" {
+  name = "admin"
+}
+
+data "openstack_identity_role_v3" "member" {
+  name = "member"
+}
+
+resource "openstack_identity_role_assignment_v3" "terraform" {
+  user_id    = data.openstack_identity_user_v3.terraform.id
+  project_id = module.tenant.tenant_id
+  role_id    = data.openstack_identity_role_v3.member.id
+}
