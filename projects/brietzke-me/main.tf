@@ -31,6 +31,9 @@ module "gitlab" {
 
   name        = "brietzke-me"
   description = "Personal project."
+
+  # Unlimited build minutes
+  shared_runners_minutes_limit = 0
 }
 
 data "openstack_identity_user_v3" "console" {
