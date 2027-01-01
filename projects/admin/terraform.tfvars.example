@@ -2,3 +2,15 @@ cloudflare_dns_token = "" # Zone / DNS / Edit on the GitLab domain only
 
 # GitLab > Admin > CI/CD > Runners > Create instance runner. Without it, no runner is made
 # gitlab_runner_token = "glrt-..."
+
+# hermes-sre: see user-data/hermes-sre/README.md. Without discord_bot_token there is no agent.
+# discord_bot_token            = "..."
+# discord_channel_id           = "..."
+# discord_allowed_users        = ["..."]
+# hermes_sre_credential_id     = "..."
+# hermes_sre_credential_secret = "..."
+# hermes_sre_grafana_token     = "..."
+# hermes_sre_model             = "gpt-oss:latest"
+# hermes_sre_deploy_key        = <<-EOT
+#   ...
+# EOT

@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -I
+"""Checks this agent's access: reads work, and OpenStack refuses writes.
+
+The write check deletes things that do not exist (an all-zero ID), so it changes
+nothing even where a service would allow it: 401 is a refusal, 404 is a hole.
+"""
+import subprocess
+import sys
+
+import openstack
+
+NONE = "00000000-0000-0000-0000-000000000000"
+WRITES = {
+    "compute": f"/servers/{NONE}",
+    "network": f"/v2.0/networks/{NONE}",
+    "block-storage": f"/volumes/{NONE}",
+    "image": f"/v2/images/{NONE}",
+    "placement": f"/resource_providers/{NONE}",
+    "identity": f"/v3/projects/{NONE.replace('-', '')}",
+}
+# Allowed reads would leak credentials
+FORBIDDEN_READS = {"identity": "/v3/credentials", "key-manager": "/v1/secrets"}
+failed = False
+
+
+def report(ok, what):
+    global failed
+    failed |= not ok
+    print("ok  " if ok else "FAIL", what)
+
+
+for name, cmd in {
+    "Prometheus": ["prom-query", "up"],
+    "Loki": ["loki-query", '{instance="os-controller00"}', "1h", "1"],
+    "servers": ["openstack", "server", "list", "--all-projects", "--limit", "1"],
+    "networks": ["openstack", "network", "list"],
+    "volumes": ["openstack", "volume", "list", "--all-projects", "--limit", "1"],
+    "images": ["openstack", "image", "list", "--limit", "1"],
+    "projects": ["openstack", "project", "list"],
+}.items():
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    out = (p.stdout + p.stderr).strip()
+    good = p.returncode == 0 and not out.startswith(("error", "no data", "no logs"))
+    report(good, f"read {name}" + ("" if good else f": {out[-300:]}"))
+
+session = openstack.connect().session
+
+
+def status(service, method, path):
+    endpoint = session.get_endpoint(service_type=service, interface="public")
+    if not endpoint:
+        return None
+    root = endpoint.rstrip("/")
+    for version in ("/v2.0", "/v2", "/v3", "/v1"):
+        if path.startswith(version + "/") and root.endswith(version):
+            root = root[: -len(version)]
+    return session.request(root + path, method, raise_exc=False).status_code
+
+
+for service, path in WRITES.items():
+    code = status(service, "DELETE", path)
+    report(code in (401, 403), f"{service} refuses writes (HTTP {code})")
+for service, path in FORBIDDEN_READS.items():
+    code = status(service, "GET", path)
+    report(code in (401, 403, None), f"{service} {path} is closed (HTTP {code})")
+sys.exit(failed)

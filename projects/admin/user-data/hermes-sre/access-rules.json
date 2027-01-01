@@ -1,0 +1,14 @@
+[
+  {"service": "compute", "method": "GET", "path": "/**"},
+  {"service": "network", "method": "GET", "path": "/**"},
+  {"service": "block-storage", "method": "GET", "path": "/**"},
+  {"service": "image", "method": "GET", "path": "/**"},
+  {"service": "placement", "method": "GET", "path": "/**"},
+  {"service": "identity", "method": "GET", "path": "/v3/projects"},
+  {"service": "identity", "method": "GET", "path": "/v3/projects/*"},
+  {"service": "identity", "method": "GET", "path": "/v3/domains"},
+  {"service": "identity", "method": "GET", "path": "/v3/domains/*"},
+  {"service": "identity", "method": "GET", "path": "/v3/services"},
+  {"service": "identity", "method": "GET", "path": "/v3/endpoints"},
+  {"service": "identity", "method": "GET", "path": "/v3/regions"}
+]
