@@ -31,7 +31,7 @@ variable "gitlab_runner_concurrent" {
 resource "openstack_networking_secgroup_v2" "gitlab_runner" {
   name        = "gitlab-runner"
   description = "SSH from the GitLab server only"
-  tenant_id   = module.tenant.project_id
+  tenant_id   = module.tenant.tenant_id
 }
 
 resource "openstack_networking_secgroup_rule_v2" "gitlab_runner_ssh" {
@@ -43,7 +43,7 @@ resource "openstack_networking_secgroup_rule_v2" "gitlab_runner_ssh" {
   port_range_max    = 22
   remote_group_id   = openstack_networking_secgroup_v2.gitlab.id
   security_group_id = openstack_networking_secgroup_v2.gitlab_runner.id
-  tenant_id         = module.tenant.project_id
+  tenant_id         = module.tenant.tenant_id
 }
 
 module "gitlab_runner" {

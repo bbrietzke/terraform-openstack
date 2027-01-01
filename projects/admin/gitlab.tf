@@ -21,7 +21,7 @@ resource "random_password" "gitlab_db" {
 resource "openstack_networking_secgroup_v2" "gitlab" {
   name        = "gitlab"
   description = "The GitLab server. Its members may connect to gitlab-db."
-  tenant_id   = module.tenant.project_id
+  tenant_id   = module.tenant.tenant_id
 }
 
 # allow-http only lets in the home network. Servers on the platform network, such
@@ -35,7 +35,7 @@ resource "openstack_networking_secgroup_rule_v2" "gitlab_https" {
   port_range_max    = 443
   remote_ip_prefix  = var.subnet_cidr
   security_group_id = openstack_networking_secgroup_v2.gitlab.id
-  tenant_id         = module.tenant.project_id
+  tenant_id         = module.tenant.tenant_id
 }
 
 # Container registry: the home network, and servers on the platform network
@@ -50,13 +50,13 @@ resource "openstack_networking_secgroup_rule_v2" "gitlab_registry" {
   port_range_max    = 5050
   remote_ip_prefix  = each.key
   security_group_id = openstack_networking_secgroup_v2.gitlab.id
-  tenant_id         = module.tenant.project_id
+  tenant_id         = module.tenant.tenant_id
 }
 
 resource "openstack_networking_secgroup_v2" "gitlab_db" {
   name        = "gitlab-db"
   description = "PostgreSQL and SSH from the GitLab server only"
-  tenant_id   = module.tenant.project_id
+  tenant_id   = module.tenant.tenant_id
 }
 
 resource "openstack_networking_secgroup_rule_v2" "gitlab_db" {
@@ -70,7 +70,7 @@ resource "openstack_networking_secgroup_rule_v2" "gitlab_db" {
   port_range_max    = each.value
   remote_group_id   = openstack_networking_secgroup_v2.gitlab.id
   security_group_id = openstack_networking_secgroup_v2.gitlab_db.id
-  tenant_id         = module.tenant.project_id
+  tenant_id         = module.tenant.tenant_id
 }
 
 # ------------------------------------------------------------------------------

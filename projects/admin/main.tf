@@ -21,7 +21,7 @@ module "network" {
   source = "../../modules/v2/network"
 
   network_name      = var.network_name
-  tenant_id         = module.tenant.project_id
+  tenant_id         = module.tenant.tenant_id
   subnet_cidr       = var.subnet_cidr
   public_network_id = data.openstack_networking_network_v2.public.id
 }
