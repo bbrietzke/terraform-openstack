@@ -1,4 +1,4 @@
-# Secrets in Barbican, for this project. copy-secrets.sh gets them from Bitwarden.
+# Secrets in Barbican, for this project. bitwarden.tf saves the same ones in Bitwarden.
 variable "secrets" {
   description = "Secrets to save in Barbican, as name = value."
   type        = map(string)

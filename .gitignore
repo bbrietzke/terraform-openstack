@@ -36,6 +36,9 @@ secure.yaml
 secure.yml
 *openrc*
 
+# Login session of Bitwarden's Terraform provider
+.bw-provider-state*
+
 # Cluster credentials, including those the kubernetes example writes
 generated/
 kubeconfig

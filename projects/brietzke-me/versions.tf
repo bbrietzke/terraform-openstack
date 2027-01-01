@@ -14,5 +14,9 @@ terraform {
       source  = "gitlabhq/gitlab"
       version = "~> 19.7"
     }
+    bitwarden-secrets = {
+      source  = "bitwarden/bitwarden-secrets"
+      version = "~> 1.0"
+    }
   }
 }
