@@ -1,0 +1,15 @@
+# Copy to terraform.tfvars, which git ignores. The README says where each value comes from.
+
+cloudflare_tunnel_token = "..."
+cloudflare_email_token  = "..."
+
+s3 = {
+  access_key = "..."
+  secret_key = "..."
+}
+
+# Key for the bucket backup-minnesota-games on the NAS
+backup = {
+  access_key = "..."
+  secret_key = "..."
+}
