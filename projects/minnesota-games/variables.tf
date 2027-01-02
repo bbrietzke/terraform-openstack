@@ -21,3 +21,27 @@ variable "manager_user" {
   type        = string
   default     = "bbrietzke"
 }
+
+variable "openstack_auth_url" {
+  description = "Keystone's address."
+  type        = string
+  default     = "https://console.faultycloud.xyz:5000/v3"
+}
+
+variable "gitlab_url" {
+  description = "Address of GitLab's API."
+  type        = string
+  default     = "https://gitlab.faultycloud.cloud/api/v4/"
+}
+
+variable "gitlab_token" {
+  description = "Access token of a GitLab administrator with the scope api."
+  type        = string
+  sensitive   = true
+}
+
+variable "secrets" {
+  description = "Secrets for the cluster, as <namespace>/<secret> = { key = value }. They are in secrets.auto.tfvars, which git ignores."
+  type        = map(map(string))
+  sensitive   = true
+}

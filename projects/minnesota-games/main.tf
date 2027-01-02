@@ -1,5 +1,5 @@
 # The OpenStack project of minnesota.games, a Mastodon server for gamers in Minnesota.
-# Its servers are in projects/minnesota-games-servers: apply this first.
+# Its Kubernetes cluster is in projects/minnesota-games-k8s: apply this first.
 module "tenant" {
   source = "../../modules/v2/tenant"
 
@@ -29,7 +29,7 @@ module "network" {
 }
 
 # Lets Terraform's account work in this project. Servers and volumes always go into the project
-# of the credential that creates them, so the servers have one of their own (clouds.yaml: minnesota-games).
+# of the credential that creates them, so the cluster has one of its own (clouds.yaml: minnesota-games).
 data "openstack_identity_user_v3" "terraform" {
   name = "admin"
 }

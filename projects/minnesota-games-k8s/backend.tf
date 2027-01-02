@@ -3,7 +3,7 @@
 terraform {
   backend "s3" {
     bucket  = "terraform-state"
-    key     = "minnesota-games-servers/terraform.tfstate"
+    key     = "minnesota-games-k8s/terraform.tfstate"
     region  = "us-east-1" # required by Terraform, not used by the NAS
     profile = "terraform-state"
 

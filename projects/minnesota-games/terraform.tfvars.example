@@ -1,0 +1,2 @@
+# Copy to terraform.tfvars, which git ignores
+gitlab_token = "..."
